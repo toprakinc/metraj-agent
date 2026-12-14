@@ -39,8 +39,25 @@ def list_layers(path):
     return sorted(layers)
 
 
+def describe_layers(path):
+    """Count entity types on each layer, e.g. {"DUVAR": {"LINE": 12}}."""
+    doc = ezdxf.readfile(path)  # open the DXF file
+    msp = doc.modelspace()  # the drawing area with all entities
+    result = {}  # layer -> {entity type -> count}
+
+    for e in msp:  # go through every entity
+        layer = e.dxf.layer  # which layer it is on
+        etype = e.dxftype()  # what it is: LINE, TEXT, ...
+        if layer not in result:  # first time we see this layer
+            result[layer] = {}
+        result[layer][etype] = result[layer].get(etype, 0) + 1  # add 1 to the count
+
+    return result
+
+
 # Run these tests only when this file is run directly, not when imported
 if __name__ == "__main__":
     print(measure_layer("sample_plan.dxf", "DUVAR"))
     print(measure_layer("sample_plan.dxf", "KAPI"))
     print(list_layers("sample_plan.dxf"))
+    print(describe_layers("sample_plan.dxf"))

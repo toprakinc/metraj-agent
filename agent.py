@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from measure import list_layers, measure_layer
+from measure import list_layers, measure_layer, describe_layers
 from anthropic import Anthropic
 from report import write_excel
 
@@ -74,6 +74,23 @@ tools = [
             "required": ["rows", "filename"],
         },
     },
+    {
+        "name": "describe_layers",
+        "description": (
+            "Summarize what each layer in a DXF file contains (counts of LINE, "
+            "LWPOLYLINE, TEXT, DIMENSION, CIRCLE...). Use it when layer names are "
+            "unclear, to tell geometry layers apart from text or dimension layers. "
+            "If you are still unsure which layer is the right one, give your best "
+            "guess and ask the user."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "Path to the DXF file"}
+            },
+            "required": ["path"],
+        },
+    },
 ]  # <- end of tools list (already there)
 
 
@@ -86,6 +103,8 @@ def run_tool(name, tool_input):
     elif name == "write_excel":
         # Claude sends the rows and the file name inside tool_input
         result = write_excel(tool_input["rows"], tool_input["filename"])
+    elif name == "describe_layers":
+        return str(describe_layers(tool_input["path"]))
     else:
         return "Unknown tool: " + name
 
@@ -113,7 +132,7 @@ while True:
         # Send the whole history plus the tool cards to Claude
         response = client.messages.create(
             model="claude-haiku-5-5",
-            max_tokens=1000,
+            max_tokens=2048,
             tools=tools,
             messages=messages,
         )
